@@ -187,6 +187,11 @@ async function processFile(filePath, targetLangs = ['en', 'ja'], force = false) 
   }
 
   const sourceContent = fs.readFileSync(absPath, 'utf8')
+  const source = matter(sourceContent).data
+  if (source.draft) {
+    console.log(`[translate] Skipping draft: ${path.basename(filePath)}`)
+    return
+  }
   console.log(`\n========================================`)
   console.log(`Translating: ${path.basename(filePath)}`)
 
@@ -199,7 +204,14 @@ async function processFile(filePath, targetLangs = ['en', 'ja'], force = false) 
 
     console.log(`  -> [${lang.toUpperCase()}] Generating translation...`)
     try {
-      const translated = await translateArticle(sourceContent, lang)
+      const reply = matter(await translateArticle(sourceContent, lang))
+      if (!reply.data.title || !reply.content.trim()) throw new Error('reply has no title or no body')
+      // Only text comes from the model; date, tags, flag... are copied, so the build cannot break on them.
+      const translated = matter.stringify(reply.content, {
+        ...source,
+        title: String(reply.data.title),
+        excerpt: String(reply.data.excerpt ?? source.excerpt ?? ''),
+      })
       fs.writeFileSync(outputPath, translated, 'utf8')
       console.log(`     ✓ Saved to: ${path.basename(outputPath)}`)
     } catch (err) {

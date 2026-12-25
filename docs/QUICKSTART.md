@@ -1,90 +1,66 @@
 # Quickstart
 
-This guide helps you run the project quickly, add posts/pages, and customize the main pieces.
+The site is a static [Astro](https://astro.build) build using the
+[Shirone](https://github.com/LyraVoid/Shirone) theme (2.0.6). There is no server: GitHub Actions
+builds `dist/` and publishes it to GitHub Pages.
 
 ## Requirements
 
-- Node.js 22.x (per `package.json` engines)
-- npm
+- Node.js 26.13 or newer
+- pnpm 11 (`npm install -g pnpm`)
 
-## Install
-
-```bash
-git clone https://github.com/sondt99/Tech-Blog.git
-cd Tech-Blog
-npm install
-```
-
-## Run locally
+## Commands
 
 ```bash
-npm run dev
+pnpm install
+pnpm dev          # http://localhost:4321, live reload (search returns sample results here)
+pnpm build        # dist/, including the search index
+pnpm preview      # serve dist/ exactly as published
+pnpm test         # unit tests
+pnpm test:dist    # after a build: every published URL still exists
+pnpm lint
+pnpm type-check
 ```
 
-Open `http://localhost:3000`.
+## Content
 
-## Build & run production
+| File | Page |
+| --- | --- |
+| `content/<slug>.md` | `/posts/<slug>/` |
+| `content/<slug>.en.md`, `content/<slug>.ja.md` | `/posts/en/<slug>/`, `/posts/ja/<slug>/` |
+| `content/pages/<slug>.md` | `/<slug>/` |
 
-```bash
-npm run build
-npm start
-```
+The slug is the filename, upper case included. Translations are linked from the post and stay out
+of lists, tags and the feed.
 
-## Lint & cleanup
-
-```bash
-npm run lint
-npm run clean
-```
-
-## Content layout
-
-- `content/*.md`: posts (route: `/posts/<slug>`)
-- `content/pages/*.md`: static pages (route: `/<slug>`)
-- `content/images/*`: images (served via `/api/content/images`, referenced as `/images/...`)
-- `content/assets/*`: files (served via `/api/content/assets`, referenced as `/assets/...`)
-
-Slug comes from the filename. Example: `content/hello-world.md` -> `/posts/hello-world`.
-
-## Post frontmatter
-
-`content/*.md` needs these fields:
+### Post frontmatter
 
 ```yaml
 ---
 title: "Your Post Title"
 date: "YYYY-MM-DD"
 excerpt: "Short description for the post"
-featured: "/images/featured.jpg"
+featured: /thumbnails/your-post.jpg # optional; file in public/thumbnails/, resized at build time
+flag: "demo{flag}" # optional; click-to-reveal box after the post
 tags:
   - security
   - systems
 ---
 ```
 
-Notes:
-- `date` is used for sorting (newest first). Use `YYYY-MM-DD`.
-- `featured` is optional; if missing, the post renders without a hero image.
-- `tags` can be an array or a comma-separated string.
+- `title` and `date` are required. The build fails, naming the file, when one is missing.
+- `draft: true` keeps a post out of the production build.
+- The flag is hidden visually only. It is readable in the page source.
+- Theme options such as `pinned`, `updated`, `category` and `password` also work: see
+  `src/content.config.ts`.
 
-## Page frontmatter
-
-`content/pages/*.md` needs these fields:
-
-```yaml
----
-title: "About"
-lastUpdated: "YYYY-MM-DD"
----
-```
-
-### Optional timeline block
+### Page frontmatter
 
 ```yaml
 ---
 title: "About"
 lastUpdated: "YYYY-MM-DD"
-timeline:
+timeline: # optional
   - year: "2024"
     category: "Work"
     place: "Company Name"
@@ -93,41 +69,21 @@ timeline:
 ---
 ```
 
-## Markdown pipeline & features
+### Markdown
 
-Markdown is processed in:
+- GitHub alerts (`> [!NOTE]`), KaTeX (`$...$`), Mermaid and tables work, plus the theme's own syntax.
+- Images: put files in `public/img/writeups/<slug>/` and reference them as `/img/writeups/<slug>/x.png`.
+- Raw HTML is rendered, not stripped. Put literal `<placeholders>` in backticks.
+- `name:word{...}` in prose is read as a directive, so put flags in backticks too.
 
-- `src/pages/posts/[slug].tsx`
-- `src/pages/[slug].tsx`
+## Customisation
 
-Current pipeline:
-- `remark-gfm` (tables, task lists, strikethrough, footnotes)
-- `remark-math` + `rehype-katex` (math)
-- `remark-emoji`
-- Prism-based syntax highlighting
+- Site name, menu, sidebar, profile, music, fonts, colours: `src/user/user-config.ts`.
+  Every available option is documented in `src/config/`.
+- Banner image: `src/assets/images/banner/`.
 
-Notes:
-- TOC is generated from `h2`, `h3`, `h4` headings.
-- Code blocks include a copy button. Language comes from the fence: ```js, ```python, etc.
-- Raw HTML in Markdown (e.g. `<details>`) is not rendered; enable `allowDangerousHtml` + `rehype-raw` if you need it (and keep sanitization in mind).
+## Translations
 
-## Quick customization
-
-- Home hero content: `src/pages/index.tsx`
-- Posts per page: `POSTS_PER_PAGE` in `src/pages/index.tsx`
-- Header/footer/meta: `src/layouts/Layout.tsx`
-- Theme, fonts, animations: `src/styles/globals.css` and `tailwind.config.ts`
-- Site labels, nav links, TOC title: `site.config.ts`
-
-## Deploy
-
-`/page/[page]` uses `getServerSideProps`, so you need a Node runtime (no `next export`).
-Standard Next.js deployment: `npm run build` + `npm start` or Vercel.
-
-## Troubleshooting
-
-- Post not showing: ensure the file is in `content/` (not a subfolder) and ends with `.md`.
-- Wrong order: check `date` in frontmatter.
-- Images not loading: use `/images/...` and put files in `content/images/`.
-- Assets not loading: use `/assets/...` and put files in `content/assets/`.
-- Tags not linking: ensure `tags` is a list or comma-separated string.
+`.github/workflows/deploy.yml` runs `scripts/translate.mjs --all` with `GEMINI_API_KEY` and commits
+the missing `.en.md` / `.ja.md` files before building. Locally: `pnpm translate content/<slug>.md`
+with the key in `.env.local`.

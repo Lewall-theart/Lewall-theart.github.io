@@ -1,0 +1,9 @@
+# One index for vi/en/ja: with one per language, English pages could not find
+# posts that only exist in Vietnamese.
+force_language: vi
+exclude_selectors:
+  - "span.katex"
+  - "span.katex-display"
+  - "[data-pagefind-ignore]"
+  - ".search-panel"
+  - "#search-panel"

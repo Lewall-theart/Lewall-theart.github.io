@@ -1,0 +1,45 @@
+---
+/** `content/pages/<slug>.md` -> `/<slug>/`. The theme renders about.md itself (about.astro). */
+import { getCollection, render } from "astro:content";
+import Card from "@components/atoms/display/Card.svelte";
+import PageHeader from "@components/atoms/display/PageHeader.astro";
+import Markdown from "@components/content/Markdown.astro";
+import TimelineSection from "@components/organisms/TimelineSection.svelte";
+import I18nKey from "@i18n/i18nKey";
+import { i18n } from "@i18n/translation";
+import MainGridLayout from "@layouts/MainGridLayout.astro";
+import { lastUpdatedLabel, toTimeline } from "@utils/blog-content";
+import { getMarkdownStylesheetAssets } from "@utils/markdown-assets";
+
+export async function getStaticPaths() {
+	const pages = await getCollection("spec", ({ id }) => id !== "about");
+	return pages.map((entry) => ({
+		params: { slug: entry.id },
+		props: { entry },
+	}));
+}
+
+const { entry } = Astro.props;
+const { Content, remarkPluginFrontmatter } = await render(entry);
+const stylesheets = await getMarkdownStylesheetAssets(
+	remarkPluginFrontmatter.markdownSyntaxes,
+);
+const { items, categories } = toTimeline(entry.data.timeline);
+---
+
+<MainGridLayout title={entry.data.title} page="timeline">
+	{stylesheets.map(({ pack, css }) => <style is:inline slot="head" data-swup-optional={pack} set:html={css}></style>)}
+	<Card color="var(--card-bg)" radius="l" class="p-6 lg:p-8 mb-4">
+		<PageHeader title={entry.data.title} subtitle={lastUpdatedLabel(entry.data.lastUpdated)} />
+		<Markdown><Content /></Markdown>
+	</Card>
+	{items.length > 0 && (
+		<TimelineSection
+			items={items}
+			categories={categories}
+			title={i18n(I18nKey.timeline)}
+			subtitle=""
+			client:visible
+		/>
+	)}
+</MainGridLayout>

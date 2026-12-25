@@ -1,0 +1,29 @@
+---
+/** Language switch for one post: links to the pages that hold each translation. */
+import Chip from "@components/atoms/action/Chip.astro";
+import type { BlogLang } from "@utils/blog-content";
+import type { LanguageLink } from "@utils/translations";
+
+interface Props {
+	links: LanguageLink[];
+	current: BlogLang;
+	class?: string;
+}
+
+const { links, current, class: className } = Astro.props;
+---
+
+{links.length > 1 && (
+	<nav aria-label="Ngôn ngữ / Language / 言語" class:list={["flex flex-wrap gap-2", className]} data-pagefind-ignore>
+		{links.map((link) => (
+			<Chip
+				href={link.url}
+				variant="filter"
+				selected={link.lang === current}
+				current={link.lang === current}
+			>
+				<span lang={link.lang}>{link.label}</span>
+			</Chip>
+		))}
+	</nav>
+)}
