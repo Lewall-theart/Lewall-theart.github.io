@@ -23,19 +23,35 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
       - name: Setup Node
         uses: actions/setup-node@v7
         with:
-          node-version: 22
-          cache: npm
+          node-version: 26.15.1
+          cache: pnpm
 
       - name: Install dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
 
       - name: Auto Translate Writeups (Gemini AI)
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: node scripts/translate.mjs --all
+
+      - name: Restore encoded images
+        uses: actions/cache@v4
+        with:
+          path: node_modules/.astro
+          key: astro-images-${{ github.run_id }}
+          restore-keys: astro-images-
+
+      - name: Build site
+        run: pnpm build
+
+      - name: Check published URLs
+        run: pnpm test:dist
 
       - name: Commit & Push Translations to Repo
         uses: stefanzweifel/git-auto-commit-action@v5
@@ -43,13 +59,10 @@ jobs:
           commit_message: "docs(i18n): Auto-translate writeups to EN and JA [skip ci]"
           file_pattern: "content/*.en.md content/*.ja.md"
 
-      - name: Build Next.js Static Export
-        run: npm run build
-
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: ./out
+          path: ./dist
 
   deploy:
     needs: build

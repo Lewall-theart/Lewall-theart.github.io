@@ -13,9 +13,12 @@
 # testing
 /coverage
 
-# next.js
-/.next/
-/out/
+# astro
+/dist/
+/.astro/
+/.shirones/
+/src/assets/fonts/.subset/
+/public/assets/moments/
 
 # production
 /build
@@ -37,7 +40,6 @@ yarn-error.log*
 
 # typescript
 *.tsbuildinfo
-next-env.d.ts
 
 # /content/*
 # !/content/hello-world.md

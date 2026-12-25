@@ -17,23 +17,36 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: 22
-          cache: npm
+          node-version: 26.15.1
+          cache: pnpm
 
       - name: Install dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
 
       - name: Type check
-        run: npx tsc --noEmit
+        run: pnpm type-check
 
       - name: Lint
-        run: npx eslint . --quiet
+        run: pnpm lint
 
       - name: Test
-        run: npm test -- --runInBand
+        run: pnpm test
+
+      - name: Restore encoded images
+        uses: actions/cache@v4
+        with:
+          path: node_modules/.astro
+          key: astro-images-${{ github.run_id }}
+          restore-keys: astro-images-
 
       - name: Build
-        run: npm run build
+        run: pnpm build
+
+      - name: Check published URLs
+        run: pnpm test:dist

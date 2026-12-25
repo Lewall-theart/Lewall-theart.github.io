@@ -1,0 +1,35 @@
+---
+/** One static page per tag. The theme only filters /archive/; the old site's /tags/<tag> URLs live here. */
+import Card from "@components/atoms/display/Card.svelte";
+import PageHeader from "@components/atoms/display/PageHeader.astro";
+import PostPage from "@components/organisms/PostPage.astro";
+import I18nKey from "@i18n/i18nKey";
+import { i18n } from "@i18n/translation";
+import MainGridLayout from "@layouts/MainGridLayout.astro";
+import { hasTagPage } from "@utils/blog-content";
+import { getListedPosts, getTagList } from "@utils/content-utils";
+
+export async function getStaticPaths() {
+	const posts = await getListedPosts();
+	const tags = await getTagList();
+	return tags
+		.filter(({ name }) => hasTagPage(name))
+		.map(({ name }) => ({
+			params: { tag: name },
+			props: {
+				name,
+				posts: posts.filter((post) => post.data.tags.includes(name)),
+			},
+		}));
+}
+
+const { name, posts } = Astro.props;
+const summary = `${posts.length} ${i18n(I18nKey.postsCount)}`;
+---
+
+<MainGridLayout title={name} description={`${name} · ${summary}`} page="tags">
+	<Card color="var(--card-bg)" radius="l" class="px-8 pt-6 mb-4">
+		<PageHeader icon="material-symbols:tag-rounded" title={name} subtitle={summary} />
+	</Card>
+	<PostPage page={{ data: posts }} />
+</MainGridLayout>
